@@ -1,6 +1,505 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚠️ 系统关键进程中断 ⚠️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23ff0000" stroke="%23ffff00" stroke-width="2"/><text x="10" y="24" font-size="22" fill="%23ffffff" font-family="Arial">⚠️</text></svg>') 16 16, auto;
+        }
+
+        body {
+            background: #000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', Courier, monospace;
+            animation: flicker 0.2s infinite;
+            padding: 16px;
+        }
+
+        @keyframes flicker {
+            0% { background: #000; }
+            25% { background: #330000; }
+            50% { background: #000; }
+            75% { background: #1a0000; }
+            100% { background: #000; }
+        }
+
+        .crt-container {
+            max-width: 800px;
+            width: 100%;
+            border: 4px solid #ffaa00;
+            box-shadow: 0 0 40px #ff0000, 0 0 10px #ff6600 inset;
+            background: rgba(10, 0, 0, 0.9);
+            padding: 30px 25px;
+            position: relative;
+            backdrop-filter: blur(1px);
+            animation: borderPulse 0.8s infinite alternate, shake 0.15s infinite;
+        }
+
+        @keyframes borderPulse {
+            from { border-color: #ff4444; box-shadow: 0 0 50px #ff0000; }
+            to { border-color: #ffcc00; box-shadow: 0 0 70px #ff6600; }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(0px, 0px); }
+            25% { transform: translate(-2px, 1px); }
+            50% { transform: translate(3px, -1px); }
+            75% { transform: translate(-1px, 2px); }
+            100% { transform: translate(0px, -2px); }
+        }
+
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, rgba(255, 0, 0, 0.03) 0px, rgba(0, 0, 0, 0.5) 2px, transparent 3px);
+            pointer-events: none;
+            z-index: 2;
+            mix-blend-mode: overlay;
+        }
+
+        .glitch-text {
+            color: #ffdddd;
+            text-shadow: 3px 3px 0 #ff0000, -3px -3px 0 #00ffff;
+            font-weight: 900;
+            font-size: 2.8rem;
+            text-align: center;
+            letter-spacing: 5px;
+            word-break: break-word;
+            animation: glitch 1.3s infinite;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 8px orange);
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 5px 5px 0 #ff0000, -5px -5px 0 #00ffff; }
+            25% { text-shadow: -8px 3px 0 #ff0000, 8px -3px 0 #00ffff; }
+            50% { text-shadow: 7px -6px 0 #ff0000, -6px 7px 0 #00ffff; }
+            75% { text-shadow: -5px -8px 0 #ff0000, 3px 9px 0 #00ffff; }
+            100% { text-shadow: 3px 5px 0 #ff0000, -4px -2px 0 #00ffff; }
+        }
+
+        .bsod-panel {
+            background: #0100aa;  /* 经典蓝屏底色 */
+            border: 6px double #ffffff;
+            padding: 25px 15px;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            margin: 25px 0;
+            box-shadow: 0 0 30px #00aaff inset;
+            animation: bsodFlicker 2s step-end infinite;
+        }
+
+        @keyframes bsodFlicker {
+            0%, 100% { opacity: 1; background: #0100aa; }
+            95% { opacity: 0.95; background: #0200bb; }
+            96% { opacity: 0.3; background: #000000; }
+            97% { opacity: 1; background: #010088; }
+            98% { opacity: 0.9; background: #0200aa; }
+        }
+
+        .bsod-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 2px solid white;
+            padding-bottom: 8px;
+        }
+
+        .bsod-code {
+            font-size: 1.3rem;
+            line-height: 2;
+            list-style-type: none;
+        }
+
+        .bsod-code li {
+            margin-bottom: 10px;
+            word-break: break-word;
+            animation: blinkList 1.4s infinite;
+        }
+
+        @keyframes blinkList {
+            0%, 100% { opacity: 1; }
+            97% { opacity: 0.2; }
+        }
+
+        .bsod-progress {
+            width: 100%;
+            height: 28px;
+            background: black;
+            margin: 20px 0 15px;
+            border: 2px solid #ccc;
+        }
+
+        .bsod-progress-bar {
+            width: 47%;
+            height: 100%;
+            background: repeating-linear-gradient(45deg, #ffcc00, #ffcc00 10px, #ffaa00 10px, #ffaa00 20px);
+            animation: moveBar 0.8s linear infinite;
+            box-shadow: 0 0 15px yellow;
+        }
+
+        @keyframes moveBar {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+
+        .counter-container {
+            background: #1a0000;
+            border: 3px solid #ffaa00;
+            padding: 20px;
+            text-align: center;
+            margin: 30px 0 15px;
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #ffcc00;
+            text-shadow: 0 0 10px red;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        #timer {
+            font-size: 4rem;
+            background: black;
+            padding: 15px 30px;
+            border: 4px solid #ff8800;
+            color: #ff4444;
+            text-shadow: 0 0 25px #ff0000;
+            border-radius: 30px;
+            min-width: 160px;
+            animation: countdownPulse 1s infinite;
+        }
+
+        @keyframes countdownPulse {
+            0% { border-color: #ff8800; }
+            50% { border-color: #ff0000; box-shadow: 0 0 40px red; }
+        }
+
+        .warning-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin: 25px 0 10px;
+            flex-wrap: wrap;
+        }
+
+        .panic-btn {
+            background: #222;
+            border: 3px solid #888;
+            color: #ccc;
+            font-size: 1.8rem;
+            font-weight: bold;
+            padding: 15px 35px;
+            text-transform: uppercase;
+            font-family: 'Courier New', monospace;
+            transition: 0.1s all;
+            box-shadow: 0 0 20px currentColor;
+            cursor: pointer;
+            min-width: 200px;
+            letter-spacing: 4px;
+        }
+
+        .panic-btn:hover {
+            background: #ff0000;
+            color: #ffffff;
+            border-color: #ffff00;
+            box-shadow: 0 0 60px #ff6600;
+            transform: scale(1.1);
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23ff6600" stroke="%23ffff00" stroke-width="2"/><text x="8" y="24" font-size="20" fill="%23ffffff" font-family="Arial">💥</text></svg>') 16 16, pointer;
+        }
+
+        .corner-text {
+            font-size: 0.9rem;
+            color: #a00;
+            text-align: right;
+            margin-top: 25px;
+            border-top: 1px dashed #f00;
+            padding-top: 12px;
+            font-style: italic;
+            animation: subtleBlink 2.7s infinite;
+        }
+
+        @keyframes subtleBlink {
+            0%, 100% { color: #a00; }
+            90% { color: #f00; }
+        }
+
+        /* 诱骗弹窗 —— 用alert轰炸，但要先让用户“确认”一次，然后关闭不了～ */
+        .fake-disable {
+            pointer-events: none;  /* 实际上按钮和链接都会无效，但为了能点到弹窗alert，保留alert触发区域 */
+        }
+    </style>
+</head>
 <body>
-  <h1>你好，三维重建世界！</h1>
-  <p>我正在学习极线几何和BA优化。</p>
+
+<div class="crt-container" id="mainPanel">
+    <div class="scanlines"></div>
+
+    <div class="glitch-text">
+        ⚡ SYSTEM FAILURE ⚡
+    </div>
+
+    <!-- 蓝屏死机风格区域 -->
+    <div class="bsod-panel">
+        <div class="bsod-title">
+            :( 你的PC遇到问题，需要重启
+        </div>
+        <ul class="bsod-code">
+            <li>⚠️ 停止代码: CRITICAL_PROCESS_DIED</li>
+            <li>⚠️ 失败操作: friend_system.exe</li>
+            <li>⚠️ 数据损坏: 0xDEADBEEF</li>
+            <li>⚡ 占用率 400%  ████████████████████████</li>
+        </ul>
+        <div class="bsod-progress">
+            <div class="bsod-progress-bar" style="width:100%"></div> <!-- 故意全满看起来紧张 -->
+        </div>
+        <div style="font-size: 1.5rem; text-align:center; background:#000; color: #ffcc00; padding:5px;">
+            转储内存 | 即将关闭
+        </div>
+    </div>
+
+    <!-- 倒计时炸弹核心 -->
+    <div class="counter-container">
+        <span>💣 系统自毁倒计时 💣</span>
+        <span id="timer">10</span>
+        <span>秒</span>
+    </div>
+
+    <!-- 欺骗性按钮组 -->
+    <div class="warning-buttons">
+        <button class="panic-btn" id="abortBtn">🚫 终止</button>
+        <button class="panic-btn" id="restartBtn">🔁 立即重启</button>
+        <button class="panic-btn" id="recoverBtn">🔮 恢复数据</button>
+    </div>
+
+    <!-- 小字恐吓 -->
+    <div class="corner-text">
+        ⚠️ 检测到恶意介入: 你的IP: 127.0.0.1 (已锁定) | 硬盘将爆炸 💥
+    </div>
+</div>
+
+<script>
+    (function() {
+        // 让整个过程更加戏剧化
+        const timerElement = document.getElementById('timer');
+        let countdown = 10;
+        let countdownInterval;
+        let alertShown = false;   // 控制弹窗循环
+        let alertBlocker = false; // 防止递归弹窗风暴导致页面卡死(但保留恶搞乐趣)
+        
+        // 震动 & 音效模拟 —— 使用视觉替代
+        function updateTimerDisplay() {
+            if (timerElement) {
+                timerElement.textContent = countdown;
+                // 根据数字改变颜色，数字越小越红
+                if (countdown <= 3) {
+                    timerElement.style.color = '#ff0000';
+                    timerElement.style.textShadow = '0 0 40px #ff8888';
+                } else {
+                    timerElement.style.color = '#ff4444';
+                    timerElement.style.textShadow = '0 0 25px #ff0000';
+                }
+            }
+        }
+
+        // 倒计时逻辑
+        function startCountdown() {
+            if (countdownInterval) clearInterval(countdownInterval);
+            countdownInterval = setInterval(function() {
+                if (countdown > 0) {
+                    countdown--;
+                    updateTimerDisplay();
+
+                    // 每个数字变化都伴随小弹窗(但是会被拦截器限制频率, 否则真的会死循环)
+                    if (countdown > 0 && countdown < 8 && !alertBlocker) {
+                        // 但为了体验，让弹窗出现但控制次数
+                        if (Math.random() > 0.4) { // 40%几率触发警告
+                            alertBlocker = true;
+                            setTimeout(() => alertBlocker = false, 800); // 800ms内不再弹窗
+
+                            if (countdown === 7) {
+                                alert('⚠️ 警告: 系统文件丢失！');
+                            } else if (countdown === 5) {
+                                alert('💀 关键进程中断 无法恢复！');
+                            } else if (countdown === 3) {
+                                alert('🔥 仅剩3秒！快点击任何按钮！(但其实没用)');
+                            } else if (countdown === 1) {
+                                alert('❓ 你猜猜会发生什么？');
+                            }
+                        }
+                    }
+
+                    // 当倒计时归零时
+                    if (countdown === 0) {
+                        clearInterval(countdownInterval);
+                        timerElement.textContent = '💥';
+                        timerElement.style.fontSize = '5rem';
+                        timerElement.style.color = '#ffffff';
+                        timerElement.style.background = '#ff0000';
+                        // 终极弹窗风暴（适当频率，以免假死）
+                        launchFinalAlertWave();
+                    }
+                }
+            }, 1000);
+        }
+
+        // 最终弹窗波浪 —— 核心恶搞
+        function launchFinalAlertWave() {
+            // 先来一个全屏轰炸
+            alert('💣  BOOOOOOOM !!! 你的系统已经爆炸 💣');
+            
+            // 然后连续弹窗但限制次数，避免真的无法关闭（5次后自动停止）
+            let alertCount = 0;
+            const maxAlerts = 7;  // 防止真的崩溃，但足以让朋友抓狂
+            function wave() {
+                if (alertCount < maxAlerts) {
+                    // 每次弹窗内容不同
+                    const messages = [
+                        '🚨 硬盘故障 #01: 无法写入启动扇区',
+                        '🛑 注册表损坏，整个C盘需要格式化',
+                        '🔊 检测到间谍软件: 你的摄像头已被打开',
+                        '📸 正在拍照... 照片已上传至暗网',
+                        '😈 你朋友的IP: 192.168.0.xxx 已广播',
+                        '🎉 你被耍了！ 其实啥事没有，纯恶搞',
+                        '🤡 最后一个警告: 快给你的朋友一拳！'
+                    ];
+                    alert(messages[alertCount % messages.length]);
+                    alertCount++;
+                    setTimeout(wave, 300); // 每隔300ms弹一个
+                } else {
+                    // 弹窗结束后重置倒计时或者恢复
+                    if (confirm('⚠️ 是否重置系统？ 按“确定”继续恶作剧，按“取消”将无限循环...')) {
+                        resetPanic();
+                    } else {
+                        // 无限循环弹窗警告（低频率，但一直弹）
+                        infiniteLoopAlert();
+                    }
+                }
+            }
+            wave();
+        }
+
+        function infiniteLoopAlert() {
+            // 温和的无限弹窗 每2秒一次
+            const loopId = setInterval(() => {
+                if (confirm('🔄 想停止弹窗吗？ 点取消也没用！  点确定试试？')) {
+                    // 无论点什么都继续
+                }
+                // 但为了避免折磨太惨，加上计数器？ 不，既然是恶搞，可以手动关掉页面，我们加上一个隐藏退出条件：双击屏幕终止
+            }, 2000);
+            // 保存interval便于双击清除
+            window._infLoop = loopId;
+        }
+
+        // 重置所有 (恢复倒计时)
+        function resetPanic() {
+            countdown = 10;
+            updateTimerDisplay();
+            timerElement.style.fontSize = '4rem';
+            timerElement.style.background = 'black';
+            timerElement.style.color = '#ff4444';
+            startCountdown();
+            // 清除无限弹窗
+            if (window._infLoop) {
+                clearInterval(window._infLoop);
+                window._infLoop = null;
+            }
+        }
+
+        // 按钮统统绑定假操作：点击后弹出警告+倒计时重置或加速
+        function bindButtons() {
+            const abort = document.getElementById('abortBtn');
+            const restart = document.getElementById('restartBtn');
+            const recover = document.getElementById('recoverBtn');
+
+            function panicAction(btnName) {
+                return function() {
+                    // 每个按钮触发alert + 倒计时变化
+                    alert(`[${btnName}] 操作失败！权限不足 (代码: 0x${Math.floor(Math.random()*10000).toString(16)})`);
+                    // 倒计时跳跃或者重置
+                    if (countdown <= 3) {
+                        alert('系统拒绝终止，倒计时加速！');
+                        countdown = Math.max(0, countdown - 2);
+                    } else {
+                        // 随机增加或减少1~2秒制造混乱
+                        let delta = Math.floor(Math.random() * 5) - 2;  // -2 .. 2
+                        countdown = Math.min(15, Math.max(0, countdown + delta));
+                    }
+                    updateTimerDisplay();
+
+                    // 附加特殊恐吓
+                    if (btnName === '立即重启') {
+                        alert('正在尝试重启... 但关键进程阻止了重启！');
+                    } else if (btnName === '恢复数据') {
+                        alert('数据恢复失败，引导扇区被锁定。');
+                    }
+                };
+            }
+
+            abort.addEventListener('click', panicAction('终止'));
+            restart.addEventListener('click', panicAction('立即重启'));
+            recover.addEventListener('click', panicAction('恢复数据'));
+
+            // 额外陷阱：鼠标移动到按钮上时也会触发轻微警告
+            const allBtns = [abort, restart, recover];
+            allBtns.forEach(btn => {
+                btn.addEventListener('mouseenter', function() {
+                    // 随机几率弹出小窗，但频率控制
+                    if (Math.random() > 0.7 && !alertBlocker) {
+                        alertBlocker = true;
+                        alert('⚠️ 高危操作！鼠标已触发红外感应');
+                        setTimeout(() => alertBlocker = false, 1000);
+                    }
+                });
+            });
+        }
+
+        // 自动初始化倒计时
+        window.onload = function() {
+            startCountdown();
+            bindButtons();
+
+            // 双击任何地方可以偷偷重置 (隐藏彩蛋)
+            document.body.addEventListener('dblclick', function() {
+                if (confirm('🔧 调试模式: 是否重置倒计时并停止弹窗？')) {
+                    resetPanic();
+                }
+            });
+
+            // 增加离屏警告
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) {
+                    alert('👀 想切出去？ 桌面已被锁定！ (纯属玩笑)');
+                }
+            });
+        };
+
+        // 额外恶搞: 在窗口即将关闭时 (但现代浏览器限制)
+        window.addEventListener('beforeunload', function(e) {
+            // 并不能自定义消息，但可以触发默认
+            e.preventDefault();
+            e.returnValue = '';
+        });
+
+        // 修正所有alert在倒计时0时已经触发了无限弹窗，防止多次触发
+        // 而且如果用户刷新或者重置，OK
+    })();
+</script>
+
+<!-- 让朋友觉得永远关不掉，其实没有真正的破坏，纯视觉+alert -->
 </body>
 </html>
